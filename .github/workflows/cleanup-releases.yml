@@ -3,6 +3,9 @@ name: Cleanup Releases
 on:
   schedule:
     - cron: '0 5 * * 1'
+  workflow_run:
+    workflows: ["Flutter CI"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       keep_count:
@@ -33,9 +36,9 @@ jobs:
           script: |
             const keep = Math.max(1, parseInt(process.env.KEEP || '1', 10) || 1);
             // Manual dispatch defaults to dry_run=true (safe first run);
-            // the weekly schedule actually deletes.
+            // schedule and post-build workflow_run actually delete.
             const dryRaw = (process.env.DRY || '').trim().toLowerCase();
-            const dry = process.env.EVENT === 'schedule' ? false : dryRaw !== 'false';
+            const dry = process.env.EVENT === 'workflow_dispatch' ? dryRaw !== 'false' : false;
             const releases = [];
             for await (const page of github.paginate.iterator(
               github.rest.repos.listReleases,
